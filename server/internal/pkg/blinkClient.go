@@ -244,3 +244,90 @@ func (c *BlinkClient) ValidateLightningAddressViaLNURL(lnAddress string) (*types
 		Callback:         lnurlData.Callback,
 	}, nil
 }
+
+// LnInvoice is a Lightning invoice created through Blink.
+type LnInvoice struct {
+	PaymentRequest string `json:"paymentRequest"`
+	PaymentHash    string `json:"paymentHash"`
+	Satoshis       int64  `json:"satoshis"`
+}
+
+// CreateInvoiceOnBehalfOfRecipient creates a Lightning invoice that pays
+// directly into another Blink account's BTC wallet.
+func (c *BlinkClient) CreateInvoiceOnBehalfOfRecipient(recipientWalletID string, amountSats int64, memo string, expiresInMinutes int) (*LnInvoice, error) {
+	query := `
+		mutation LnInvoiceCreateOnBehalfOfRecipient($input: LnInvoiceCreateOnBehalfOfRecipientInput!) {
+			lnInvoiceCreateOnBehalfOfRecipient(input: $input) {
+				errors {
+					message
+				}
+				invoice {
+					paymentRequest
+					paymentHash
+					satoshis
+				}
+			}
+		}
+	`
+
+	variables := map[string]interface{}{
+		"input": map[string]interface{}{
+			"recipientWalletId": recipientWalletID,
+			"amount":            amountSats,
+			"memo":              memo,
+			"expiresIn":         expiresInMinutes,
+		},
+	}
+
+	var result struct {
+		LnInvoiceCreateOnBehalfOfRecipient struct {
+			Errors []struct {
+				Message string `json:"message"`
+			} `json:"errors"`
+			Invoice *LnInvoice `json:"invoice"`
+		} `json:"lnInvoiceCreateOnBehalfOfRecipient"`
+	}
+
+	if err := c.ExecuteGraphQL(query, variables, &result); err != nil {
+		return nil, err
+	}
+
+	payload := result.LnInvoiceCreateOnBehalfOfRecipient
+	if len(payload.Errors) > 0 {
+		return nil, fmt.Errorf("%s", payload.Errors[0].Message)
+	}
+	if payload.Invoice == nil || payload.Invoice.PaymentRequest == "" {
+		return nil, fmt.Errorf("blink returned no invoice")
+	}
+
+	return payload.Invoice, nil
+}
+
+// GetInvoicePaymentStatus returns PENDING, PAID or EXPIRED for an invoice.
+func (c *BlinkClient) GetInvoicePaymentStatus(paymentRequest string) (string, error) {
+	query := `
+		query LnInvoicePaymentStatusByPaymentRequest($input: LnInvoicePaymentStatusByPaymentRequestInput!) {
+			lnInvoicePaymentStatusByPaymentRequest(input: $input) {
+				status
+			}
+		}
+	`
+
+	variables := map[string]interface{}{
+		"input": map[string]interface{}{
+			"paymentRequest": paymentRequest,
+		},
+	}
+
+	var result struct {
+		LnInvoicePaymentStatusByPaymentRequest struct {
+			Status string `json:"status"`
+		} `json:"lnInvoicePaymentStatusByPaymentRequest"`
+	}
+
+	if err := c.ExecuteGraphQL(query, variables, &result); err != nil {
+		return "", err
+	}
+
+	return result.LnInvoicePaymentStatusByPaymentRequest.Status, nil
+}

@@ -2,6 +2,8 @@ import React from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { quizAPI } from "../../../api/quiz";
+import { quizUnlockAPI } from "../../../api/quizUnlock";
+import { QuizUnlockPanel } from "../../ui/quiz/QuizUnlockPanel";
 import { UserQuestionCard } from "../../ui/question/UserQuestionCard";
 import type { TQuizAttemptData } from "../../../types/attempt";
 // import { QuizAttemptProgressBar } from "../../ui/quiz/QuizAttemptProgressBar";
@@ -16,6 +18,22 @@ export const UserQuizAttempt: React.FC = () => {
   const limit = parseInt(searchParams.get("limit") || "1");
   const questionCursor = searchParams.get("cursor") || "";
 
+  // Some creators' quizzes cost sats to open: check before loading questions.
+  const {
+    data: unlockStatus,
+    isLoading: isUnlockLoading,
+    isError: isUnlockError,
+    refetch: refetchUnlockStatus,
+  } = useQuery({
+    queryKey: ["quizUnlock", quizID],
+    queryFn: () => quizUnlockAPI.getStatus({ quizID: quizID! }),
+    enabled: !!quizID,
+  });
+  const isLocked = unlockStatus?.data.locked ?? false;
+  const handleUnlocked = React.useCallback(() => {
+    refetchUnlockStatus();
+  }, [refetchUnlockStatus]);
+
   const {
     data: quizAttemptData,
     isLoading,
@@ -29,7 +47,8 @@ export const UserQuizAttempt: React.FC = () => {
         limit,
         questionCursor,
       }),
-    enabled: !!quizID,
+    // If the lock check itself fails, load anyway: the server still enforces it.
+    enabled: !!quizID && (isUnlockError || (!!unlockStatus && !isLocked)),
   });
 
   const setQuizAttempt = useQuizAttemptStore((state) => state.setQuizAttempt);
@@ -40,7 +59,17 @@ export const UserQuizAttempt: React.FC = () => {
     }
   }, [quizAttemptData, setQuizAttempt]);
 
-  if (isLoading) {
+  if (unlockStatus && isLocked) {
+    return (
+      <QuizUnlockPanel
+        quizID={quizID!}
+        unlock={unlockStatus.data}
+        onUnlocked={handleUnlocked}
+      />
+    );
+  }
+
+  if (isLoading || isUnlockLoading) {
     return (
       <div className="w-full max-w-4xl mx-auto px-0 sm:px-4 py-4 space-y-8">
         <div

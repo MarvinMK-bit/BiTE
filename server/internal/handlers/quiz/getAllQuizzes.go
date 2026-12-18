@@ -39,6 +39,10 @@ var GetAllQuizzes = func(c *fiber.Ctx) error {
 	}
 
 	allQuiz, err := func() ([]map[string]interface{}, error) {
+		if userRole == "ADMIN" && user.IsLimitedAdmin() {
+			// Limited admins only see and manage their own quizzes.
+			return quiz.FindAllWithDetails(limit+1, cursorParam, quizCategoryIDParam, userID, user.ID)
+		}
 		if userRole == "ADMIN" {
 			return quiz.FindAllWithDetails(limit+1, cursorParam, quizCategoryIDParam, userID)
 		}

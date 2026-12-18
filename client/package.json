@@ -41,6 +41,7 @@
     "katex": "^0.16.27",
     "lucide-react": "^0.536.0",
     "posthog-js": "^1.347.2",
+    "qrcode.react": "^4.2.0",
     "quill": "^2.0.3",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

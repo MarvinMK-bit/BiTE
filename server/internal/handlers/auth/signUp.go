@@ -85,6 +85,7 @@ var SignUp = func(c *fiber.Ctx) error {
 		"name":           newUser.Name,
 		"email":          newUser.Email,
 		"role":           newUser.Role,
+		"isLimitedAdmin": newUser.IsLimitedAdmin(),
 		"imageUrl":       newUser.ImageUrl,
 		"profileBgColor": newUser.ProfileBgColor,
 		"createdAt":      newUser.CreatedAt,

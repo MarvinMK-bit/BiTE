@@ -51,6 +51,8 @@ export type TUser = {
   name: string;
   email: string;
   role: "USER" | "ADMIN";
+  // Paywall admin: manages only their own quizzes, no site-wide pages.
+  isLimitedAdmin?: boolean;
   imageUrl: string;
   profileBgColor: string;
   agreedTermsOfService: boolean;

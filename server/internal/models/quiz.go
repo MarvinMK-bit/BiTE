@@ -118,7 +118,9 @@ func (q *Quiz) FindAllAttemptable(limit float64, cursor string, quizCategoryID s
 
 // FindAllWithDetails returns quizzes with additional metadata for user side
 // Includes question count, attempt count, and preloaded relationships
-func (q *Quiz) FindAllWithDetails(limit float64, cursor string, quizCategoryID string, userID string) ([]map[string]interface{}, error) {
+// FindAllWithDetails lists quizzes for admins. Pass postedByUserID to list only
+// that user's quizzes (used for limited admins).
+func (q *Quiz) FindAllWithDetails(limit float64, cursor string, quizCategoryID string, userID string, postedByUserID ...string) ([]map[string]interface{}, error) {
 	var quizzes []Quiz
 
 	query := db.Model(&Quiz{}).
@@ -139,6 +141,10 @@ func (q *Quiz) FindAllWithDetails(limit float64, cursor string, quizCategoryID s
 
 	if quizCategoryID != "" {
 		query = query.Where("\"quizCategoryID\" = ?", quizCategoryID)
+	}
+
+	if len(postedByUserID) > 0 && postedByUserID[0] != "" {
+		query = query.Where("\"postedByUserID\" = ?", postedByUserID[0])
 	}
 
 	if err := query.Find(&quizzes).Error; err != nil {

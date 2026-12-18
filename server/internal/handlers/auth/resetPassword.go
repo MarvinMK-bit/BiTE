@@ -81,6 +81,7 @@ var ResetPassword = func(c *fiber.Ctx) error {
 		"id":             user.ID,
 		"name":           user.Name,
 		"role":           user.Role,
+		"isLimitedAdmin": user.IsLimitedAdmin(),
 		"email":          user.Email,
 		"imageUrl":       user.ImageUrl,
 		"profileBgColor": user.ProfileBgColor,

@@ -13,6 +13,7 @@ type User struct {
 	Name                              string    `gorm:"column:name;not null;index" json:"name"`
 	Password                          string    `gorm:"column:password;not null" json:"password"`
 	Role                              string    `gorm:"column:role;default:'USER';not null;index" json:"role"`
+	QuizUnlockSats                    int64     `gorm:"column:quizUnlockSats;default:0;not null" json:"quizUnlockSats"` // >0: quizzes posted by this user cost this many sats to unlock
 	Email                             string    `gorm:"column:email;not null;unique;index" json:"email"`
 	Gender                            string    `gorm:"column:gender;default:null" json:"gender,omitempty"`
 	DateOfBirth                       string    `gorm:"column:dateOfBirth;default:null" json:"dateOfBirth,omitempty"`
@@ -503,4 +504,22 @@ type SatsRewardChessPuzzle struct {
 
 func (SatsRewardChessPuzzle) TableName() string {
 	return "sats_reward_chess_puzzles"
+}
+
+// QuizUnlock records a user's Lightning payment to unlock a paywalled quiz.
+// The invoice is created on behalf of the quiz creator's Blink wallet, so the
+// sats go straight to the creator and never pass through the platform wallet.
+type QuizUnlock struct {
+	ID               string    `gorm:"column:id;type:uuid;primaryKey" json:"id"`
+	UserID           string    `gorm:"column:userID;not null;index" json:"userID"`
+	QuizID           string    `gorm:"column:quizID;not null;index" json:"quizID"`
+	RecipientUserID  string    `gorm:"column:recipientUserID;not null;index" json:"recipientUserID"`
+	RecipientAddress string    `gorm:"column:recipientAddress;not null" json:"recipientAddress"`
+	AmountSats       int64     `gorm:"column:amountSats;not null" json:"amountSats"`
+	PaymentRequest   string    `gorm:"column:paymentRequest;not null;unique" json:"paymentRequest"`
+	PaymentHash      string    `gorm:"column:paymentHash;not null;index" json:"paymentHash"`
+	Status           string    `gorm:"column:status;not null;index" json:"status"` // PENDING, PAID, EXPIRED
+	ExpiresAt        time.Time `gorm:"column:expiresAt;index" json:"expiresAt"`
+	CreatedAt        time.Time `gorm:"column:createdAt;index" json:"createdAt"`
+	UpdatedAt        time.Time `gorm:"column:updatedAt;index" json:"updatedAt"`
 }

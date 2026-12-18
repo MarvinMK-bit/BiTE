@@ -83,6 +83,7 @@ var UpdateUser = func(c *fiber.Ctx) error {
 		"name":           updatedUser.Name,
 		"email":          updatedUser.Email,
 		"role":           updatedUser.Role,
+		"isLimitedAdmin": updatedUser.IsLimitedAdmin(),
 		"imageUrl":       updatedUser.ImageUrl,
 		"profileBgColor": updatedUser.ProfileBgColor,
 		"createdAt":      updatedUser.CreatedAt,

@@ -33,9 +33,23 @@ import { AdminSiteVisitView } from "../components/pages/siteVisit/AdminSiteVisit
 import { AdminUserView } from "../components/pages/user/AdminUserView";
 import { AdminSatsRewardsPage } from "../components/pages/satsreward/AdminSatsRewardsPage";
 import { SettingsPage } from "../components/pages/user/SettingsPage";
+import { AdminEarningsPage } from "../components/pages/earnings/AdminEarningsPage";
+import { useAuthStore } from "../stores/auth";
+
+// Site-wide admin pages that limited (paywall) admins don't get.
+const FULL_ADMIN_ONLY_PATHS = [
+  "/a/users",
+  "/a/rankings",
+  "/a/site-visits",
+  "/a/rewards",
+];
 
 export const AdminRoutes: React.FC = () => {
-  const routes: TRoute = {
+  const isLimitedAdmin = useAuthStore(
+    (state) => !!state.auth.user?.isLimitedAdmin,
+  );
+
+  const allRoutes: TRoute = {
     title: "Admin",
     pages: [
       {
@@ -43,7 +57,8 @@ export const AdminRoutes: React.FC = () => {
         icon: <LayoutDashboard className="h-4 w-4" />,
         path: "/a/dashboard",
         showInSidebar: true,
-        element: <AdminDashboard />,
+        // Limited admins see their quizzes instead of site-wide stats.
+        element: isLimitedAdmin ? <AdminQuizView /> : <AdminDashboard />,
       },
       {
         title: "Quizzes",
@@ -175,6 +190,31 @@ export const AdminRoutes: React.FC = () => {
       },
     ],
   };
+  // Limited admins get an Earnings page (shown just before Settings) and lose
+  // the site-wide pages.
+  const earningsPage = {
+    title: "Earnings",
+    icon: <Bitcoin className="h-4 w-4" />,
+    path: "/a/earnings",
+    showInSidebar: true,
+    element: <AdminEarningsPage />,
+  };
+  const limitedPages = allRoutes.pages.filter(
+    (page) => !FULL_ADMIN_ONLY_PATHS.includes(page.path),
+  );
+  const settingsIndex = limitedPages.findIndex(
+    (page) => page.path === "/a/settings",
+  );
+  limitedPages.splice(
+    settingsIndex >= 0 ? settingsIndex : limitedPages.length,
+    0,
+    earningsPage,
+  );
+
+  const routes: TRoute = isLimitedAdmin
+    ? { ...allRoutes, pages: limitedPages }
+    : allRoutes;
+
   return (
     <Fragment>
       <DashboardLayout routes={routes}>
